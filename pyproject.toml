@@ -7,7 +7,11 @@ authors = [
     { name = "Allen", email = "hello@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "pandas>=3.1.2",
+    "requests>=2.34.2",
+]
 
 [project.scripts]
 dragon-data-backend = "dragon_data_backend:main"
