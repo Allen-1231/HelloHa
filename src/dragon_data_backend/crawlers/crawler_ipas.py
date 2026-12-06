@@ -24,13 +24,13 @@ def get_job_data(url, keyword):
         job_id = data["data"]["data"][i]["code"]
         job_title = data["data"]["data"][i]["title"]
         salary = data["data"]["data"][i]["salary"]
-        skill_demand = data["data"]["data"][i]["description"]   # 技能要從 description 中抓取，先存放，之後再清理
+        skill_demand = extract_skills(data["data"]["data"][i]["description"])   # 技能要從 description 中抓取
         city = data["data"]["data"][i]["place"]
         first_page = dict(job_id=job_id, job_title=job_title, salary=salary, skill_demand=skill_demand, city=city)
         all_data.append(first_page)   # 先把第一頁要抓的存進 all_data
 
     while True:
-        print(f"關鍵字 {keyword} 的第 {params["page"]} 頁已抓取完成")    # 給點訊息，讓使用者可以在程式執行中知道跑到哪了
+        print(f"關鍵字 {keyword} 的第 {params['page']} 頁已抓取完成")    # 給點訊息，讓使用者可以在程式執行中知道跑到哪了
         params["page"] += 1
         if not is_next_page_exist:
             break
@@ -38,12 +38,13 @@ def get_job_data(url, keyword):
         
         response = req.get(url, params=params, timeout=10)
         data = response.json()
+        is_next_page_exist = data["data"]["next"]
 
         for i in range(len(data["data"]["data"])):
             job_id = data["data"]["data"][i]["code"]
             job_title = data["data"]["data"][i]["title"]
             salary = data["data"]["data"][i]["salary"]
-            skill_demand = data["data"]["data"][i]["description"]
+            skill_demand = extract_skills(data["data"]["data"][i]["description"])
             city = data["data"]["data"][i]["place"]              
             one_page = dict(job_id=job_id, job_title=job_title, salary=salary, skill_demand=skill_demand, city=city)
             all_data.append(one_page)
@@ -74,6 +75,25 @@ def clean_text(value):
     text = " ".join((value or "").split())
     return text or None
 
+# 從 description 提取出技能需求，並將其存入 skill_demand 欄位
+def extract_skills(description):
+    # 若 description 為空值，回傳 None
+    if not description:
+        return []
+
+    skills = ["Python", "Linux", "Cloud", "SQL", "API", "AI"]
+    tags = []
+    # 一一檢查匹配技能的文字描述
+    # re.search(pattern, 要找的字串, 怎麼找)
+    for skill in skills:
+        match = re.search(rf"(?<![a-z]){skill}(?![a-z])", description, re.IGNORECASE) # re.IGNORECASE 使得不分大小寫
+                                             # r：raw string，反斜線 \ 不做特殊處理，寫 RegEx 的習慣
+                                             # f：f-string，{skill} 會換成變數的值
+                                             # (?<![a-z])：往左看一個字元，不能是英文字母
+        if match:                            # (?![a-z])：往右看一個字元，不能是英文字母
+            tags.append(skill)
+    return tags
+
 def main():
     url = "https://talent.ipas.org.tw/back/proxy/api/talent/search/job"
     keywords = ["Python", "Linux", "Cloud", "SQL", "API", "AI"]
@@ -81,23 +101,24 @@ def main():
     all_data = []
     for keyword in keywords:
         all_data_for_one_skill = get_job_data(url, keyword)
-        all_data.extend(all_data_for_one_skill)       # 將每個技能的職缺資料 (list) 用 extend 合併到 all_data 中
-        time.sleep(3)                                 # 各技能關鍵字請求間也隔 3 秒
+        all_data.extend(all_data_for_one_skill)        # 將每個技能的職缺資料 (list) 用 extend 合併到 all_data 中
+        time.sleep(3)                                  # 各技能關鍵字請求間也隔 3 秒
 
     for job in all_data:
         job["salary_type"], job["salary_min"], job["salary_max"] = salary_handling(job["salary"])
         job["job_title"] = clean_text(job["job_title"])
-        job["city"] = clean_text(job["city"])
+        city_full_name = clean_text(job["city"])
+        job["city"] = city_full_name[:3] if city_full_name else None    # city 有內容就只取前三個字，取出縣市名稱，否則是 None
     
     df = pd.DataFrame(all_data)
     # 選這兩個欄位轉換 (.astype) 為 Int64 型別，再回傳給原本的 DataFrame
     df[["salary_min", "salary_max"]] = df[["salary_min", "salary_max"]].astype("Int64")
 
-    final_df = df.drop_duplicates(subset=["code"]).drop(columns=["salary"])
+    final_df = df.drop_duplicates(subset=["job_id"]).drop(columns=["salary"])
 
-    # 給 code 加上前綴字串 "yourator"，以避免與其他來源的職缺 ID 重複
+    # 給 code 加上前綴字串 "ipas"，以避免與其他來源的職缺 ID 重複
     # astype(str) 確保 code 為字串型別
-    final_df["code"] = "yourator_" + final_df["code"].astype(str)
+    final_df["job_id"] = "ipas_" + final_df["job_id"].astype(str)
     print(final_df.iloc[0])
 
 if __name__ == "__main__":
