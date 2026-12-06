@@ -119,7 +119,7 @@ def main():
     # 給 code 加上前綴字串 "ipas"，以避免與其他來源的職缺 ID 重複
     # astype(str) 確保 code 為字串型別
     final_df["job_id"] = "ipas_" + final_df["job_id"].astype(str)
-    print(final_df.iloc[0])
+    print(final_df["skill_demand"])
 
 if __name__ == "__main__":
     main()

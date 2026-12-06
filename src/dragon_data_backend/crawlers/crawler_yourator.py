@@ -101,7 +101,7 @@ def main():
     # 給 job_id 加上前綴字串 "yourator"，以避免與其他來源的職缺 ID 重複
     # astype(str) 確保 job_id 為字串型別
     final_df["job_id"] = "yourator_" + final_df["job_id"].astype(str)
-    print(final_df.iloc[0])
+    return final_df["tags"]
 
 if __name__ == "__main__":
     main()
