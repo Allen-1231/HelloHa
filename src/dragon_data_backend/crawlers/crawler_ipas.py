@@ -125,8 +125,7 @@ def main():
     skill_df = list_exploded[list_exploded["skill_demand"].isin(keywords)]
 
     jobs_df = final_df.drop(columns=["skill_demand"])
-    # return jobs_df, skill_df     # jobs_df 用以做 job 表, skill_df 用以做 skill 表 (skill_demand 拆解)
-    print(final_df)
+    return jobs_df, skill_df     # jobs_df 用以做 job 表, skill_df 用以做 skill 表 (skill_demand 拆解)
 
 if __name__ == "__main__":
     main()
