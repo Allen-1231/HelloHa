@@ -123,7 +123,10 @@ def main():
     # pandas 的 explode 會把「欄位裡的 list」拆解成多 row，其他欄位會跟著複製
     list_exploded = final_df.explode("skill_demand")
     skill_df = list_exploded[list_exploded["skill_demand"].isin(keywords)]
-    return final_df, skill_df     # final_df 用以做 job 表, skill_df 用以做 skill 表 (skill_demand 拆解後)
+
+    jobs_df = final_df.drop(columns=["skill_demand"])
+    # return jobs_df, skill_df     # jobs_df 用以做 job 表, skill_df 用以做 skill 表 (skill_demand 拆解)
+    print(final_df)
 
 if __name__ == "__main__":
     main()
