@@ -119,7 +119,11 @@ def main():
     # 給 code 加上前綴字串 "ipas"，以避免與其他來源的職缺 ID 重複
     # astype(str) 確保 code 為字串型別
     final_df["job_id"] = "ipas_" + final_df["job_id"].astype(str)
-    print(final_df["skill_demand"])
+
+    # pandas 的 explode 會把「欄位裡的 list」拆解成多 row，其他欄位會跟著複製
+    list_exploded = final_df.explode("skill_demand")
+    skill_df = list_exploded[list_exploded["skill_demand"].isin(keywords)]
+    return final_df, skill_df     # final_df 用以做 job 表, skill_df 用以做 skill 表 (skill_demand 拆解後)
 
 if __name__ == "__main__":
     main()
